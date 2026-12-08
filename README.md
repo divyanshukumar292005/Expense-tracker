@@ -4,7 +4,7 @@ A full-stack web application to manage personal expenses. Add, edit, delete, sea
 
 🚀 Live Demo
 
-- Frontend: [Add your deployed frontend URL here]
+- Frontend: https://expense-tracker-phi-five-33.vercel.app
 - Backend API: https://expense-tracker-divyanshu.onrender.com
 
 ✨ Features
@@ -63,7 +63,6 @@ Expense-tracker/
 
 1. Clone the repository
 
-git clone https://github.com/diyanshukumar292005/Expense-tracker.git
 cd Expense-tracker
 
 2. Install frontend dependencies
