@@ -1,14 +1,21 @@
 import { useEffect, useState } from "react";
 import "./App.css";
 
-const API_URL = "https://expense-tracker-divyanshu.onrender.com/api/expenses";
+const API_URL = "http://localhost:5000/api/expenses";
 
 function App() {
   const [expenses, setExpenses] = useState([]);
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState("Food");
-  const [date, setDate] = useState("");
+  const [date, setDate] = useState(() => {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+});
   const [search, setSearch] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -39,7 +46,8 @@ function App() {
     setTitle("");
     setAmount("");
     setCategory("Food");
-    setDate("");
+    const today = new Date();
+setDate(`${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`);
     setEditingId(null);
   };
 
