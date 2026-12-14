@@ -1,7 +1,7 @@
 import { useState } from "react";
 import "./Auth.css";
 
-const API_BASE_URL = "http://localhost:5000/api";
+const API_BASE_URL = "https://expense-tracker-divyanshu.onrender.com/api";
 
 function Auth({ onLogin }) {
   const [isLogin, setIsLogin] = useState(true);

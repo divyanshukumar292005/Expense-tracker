@@ -8,8 +8,7 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import Auth from "./components/Auth";
 
-const API_URL = "http://localhost:5000/api/expenses";
-
+const API_URL = "https://expense-tracker-divyanshu.onrender.com/api/expenses";
 function App() {
   const [token, setToken] = useState(
     sessionStorage.getItem("expenseToken") || ""
