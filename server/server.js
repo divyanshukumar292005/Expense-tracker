@@ -110,7 +110,7 @@ app.post("/api/login", async(req, res) => {
                 message: "Invalid email or password",
             });
         }
-
+        console.log("JWT_SECRET loaded:", Boolean(process.env.JWT_SECRET));
         const token = jwt.sign({ userId: user._id },
             process.env.JWT_SECRET, { expiresIn: "7d" }
         );
