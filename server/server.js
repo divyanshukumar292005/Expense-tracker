@@ -1,82 +1,279 @@
 const express = require("express");
 const cors = require("cors");
-const mongoose = require("mongoose")
-require("dotenv").config()
+const mongoose = require("mongoose");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+require("dotenv").config();
+
 const app = express();
+
+const User = require("./user");
+const Expense = require("./Expense");
 
 app.use(cors());
 app.use(express.json());
 
+// Home Route
 app.get("/", (req, res) => {
-    res.send("Expense Tracker Backend is running!");
+    res.send("ExpenseFlow Backend is running!");
 });
-mongoose.connect(process.env.MONGO_URI)
+
+// MongoDB Connection
+mongoose
+    .connect(process.env.MONGO_URI)
     .then(() => {
         console.log("MongoDB Connected Successfully");
     })
     .catch((error) => {
-        console.error("MongoDB Error Name:", error.name);
-        console.error("MongoDB Error Code:", error.code);
-        console.error("MongoDB Error Message:", error.message);
+        console.error("MongoDB Error:", error.message);
     });
-const Expense = require("./Expense");
 
-app.get("/api/expenses", async(req, res) => {
+// REGISTER API
+app.post("/api/register", async(req, res) => {
     try {
-        const expenses = await Expense.find();
-        res.json(expenses);
+        const { name, email, password } = req.body;
+
+        if (!name || !email || !password) {
+            return res.status(400).json({
+                message: "All fields are required",
+            });
+        }
+
+        if (password.length < 8) {
+            return res.status(400).json({
+                message: "Password must be at least 8 characters",
+            });
+        }
+
+        const normalizedEmail = email.toLowerCase().trim();
+
+        const existingUser = await User.findOne({
+            email: normalizedEmail,
+        });
+
+        if (existingUser) {
+            return res.status(409).json({
+                message: "Email already registered",
+            });
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 12);
+
+        const newUser = new User({
+            name: name.trim(),
+            email: normalizedEmail,
+            password: hashedPassword,
+        });
+
+        await newUser.save();
+
+        res.status(201).json({
+            message: "Registration successful",
+        });
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error("Registration Error:", error);
+
+        res.status(500).json({
+            message: "Registration failed",
+        });
     }
 });
-app.post("/api/expenses", async(req, res) => {
+
+// LOGIN API
+app.post("/api/login", async(req, res) => {
     try {
+        const { email, password } = req.body;
+
+        if (!email || !password) {
+            return res.status(400).json({
+                message: "Email and password are required",
+            });
+        }
+
+        const user = await User.findOne({
+            email: email.toLowerCase().trim(),
+        });
+
+        if (!user) {
+            return res.status(401).json({
+                message: "Invalid email or password",
+            });
+        }
+
+        const isPasswordValid = await bcrypt.compare(
+            password,
+            user.password
+        );
+
+        if (!isPasswordValid) {
+            return res.status(401).json({
+                message: "Invalid email or password",
+            });
+        }
+
+        const token = jwt.sign({ userId: user._id },
+            process.env.JWT_SECRET, { expiresIn: "7d" }
+        );
+
+        res.json({
+            message: "Login successful",
+            token,
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email,
+            },
+        });
+    } catch (error) {
+        console.error("Login Error:", error);
+
+        res.status(500).json({
+            message: "Login failed",
+        });
+    }
+});
+
+// AUTHENTICATION MIDDLEWARE
+const authenticateUser = async(req, res, next) => {
+    try {
+        const authHeader = req.headers.authorization;
+
+        if (!authHeader || !authHeader.startsWith("Bearer ")) {
+            return res.status(401).json({
+                message: "Authentication required",
+            });
+        }
+
+        const token = authHeader.split(" ")[1];
+
+        const decoded = jwt.verify(
+            token,
+            process.env.JWT_SECRET
+        );
+
+        const user = await User.findById(decoded.userId).select("_id");
+
+        if (!user) {
+            return res.status(401).json({
+                message: "User not found",
+            });
+        }
+
+        req.user = user;
+        next();
+    } catch (error) {
+        return res.status(401).json({
+            message: "Invalid or expired token",
+        });
+    }
+};
+
+// FETCH USER EXPENSES
+app.get("/api/expenses", authenticateUser, async(req, res) => {
+    try {
+        const expenses = await Expense.find({
+            userId: req.user._id,
+        }).sort({ date: -1 });
+
+        res.json(expenses);
+    } catch (error) {
+        res.status(500).json({
+            message: error.message,
+        });
+    }
+});
+
+// ADD EXPENSE
+app.post("/api/expenses", authenticateUser, async(req, res) => {
+    try {
+        const { title, amount, category, date } = req.body;
+
+        if (!title ||
+            amount === undefined ||
+            Number(amount) < 0 ||
+            !category ||
+            !date
+        ) {
+            return res.status(400).json({
+                message: "Please provide valid expense details",
+            });
+        }
+
         const newExpense = new Expense({
-            title: req.body.title,
-            amount: req.body.amount,
-            category: req.body.category,
-            date: req.body.date
+            title,
+            amount: Number(amount),
+            category,
+            date,
+            userId: req.user._id,
         });
 
         const savedExpense = await newExpense.save();
+
         res.status(201).json(savedExpense);
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        res.status(500).json({
+            message: error.message,
+        });
     }
 });
-app.put("/api/expenses/:id", async(req, res) => {
+
+// UPDATE EXPENSE
+app.put("/api/expenses/:id", authenticateUser, async(req, res) => {
     try {
-        const updatedExpense = await Expense.findByIdAndUpdate(
-            req.params.id, {
-                title: req.body.title,
-                amount: req.body.amount,
-                category: req.body.category,
-                date: req.body.date
-            }, { new: true, runValidators: true }
-        );
+        const { title, amount, category, date } = req.body;
+
+        const updatedExpense = await Expense.findOneAndUpdate({
+            _id: req.params.id,
+            userId: req.user._id,
+        }, {
+            title,
+            amount: Number(amount),
+            category,
+            date,
+        }, {
+            new: true,
+            runValidators: true,
+        });
 
         if (!updatedExpense) {
-            return res.status(404).json({ message: "Expense not found" });
+            return res.status(404).json({
+                message: "Expense not found",
+            });
         }
 
         res.json(updatedExpense);
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        res.status(500).json({
+            message: error.message,
+        });
     }
 });
-app.delete("/api/expenses/:id", async(req, res) => {
+
+// DELETE EXPENSE
+app.delete("/api/expenses/:id", authenticateUser, async(req, res) => {
     try {
-        const deletedExpense = await Expense.findByIdAndDelete(req.params.id);
+        const deletedExpense = await Expense.findOneAndDelete({
+            _id: req.params.id,
+            userId: req.user._id,
+        });
 
         if (!deletedExpense) {
-            return res.status(404).json({ message: "Expense not found" });
+            return res.status(404).json({
+                message: "Expense not found",
+            });
         }
 
-        res.json({ message: "Expense deleted successfully" });
+        res.json({
+            message: "Expense deleted successfully",
+        });
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        res.status(500).json({
+            message: error.message,
+        });
     }
 });
+
+// START SERVER
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
