@@ -7,6 +7,13 @@ import ExpenseCharts from "./components/ExpenseCharts";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import Auth from "./components/Auth";
+import Transactions from "./components/Transactions";
+import Analytics from "./components/Analytics";
+import Budget from "./components/Budget";
+import Reports from "./components/Reports";
+import Profile from "./components/Profile";
+import Settings from "./components/Settings";
+import HelpSupport from "./components/Help&Support";
 
 const API_URL = "https://expense-tracker-divyanshu.onrender.com/api/expenses";
 function App() {
@@ -18,6 +25,7 @@ function App() {
     const savedUser = sessionStorage.getItem("expenseUser");
     return savedUser ? JSON.parse(savedUser) : null;
   });
+  const [activePage, setActivePage] = useState("Dashboard");
 
   const [expenses, setExpenses] = useState([]);
   const [title, setTitle] = useState("");
@@ -377,10 +385,46 @@ function App() {
 
   return (
     <div className="app">
-      <Sidebar />
-
+      
+<Sidebar
+  activePage={activePage}
+  onNavigate={setActivePage}
+  onLogout={handleLogout}
+/>
       <main className="main-content">
         <Navbar user={user} onLogout={handleLogout} />
+        {activePage === "Transactions" ? (
+  <Transactions
+    expenses={expenses}
+    filteredExpenses={filteredExpenses}
+    search={search}
+    setSearch={setSearch}
+    filterCategory={filterCategory}
+    setFilterCategory={setFilterCategory}
+    filterMonth={filterMonth}
+    setFilterMonth={setFilterMonth}
+    handleEdit={handleEdit}
+    handleDelete={handleDelete}
+    loading={loading}
+  />
+) : activePage === "Analytics" ? (
+  <Analytics expenses={expenses} />
+) : activePage === "Budget" ? (
+  <Budget expenses={expenses} />
+  ) : activePage === "Profile" ? (
+  <Profile user={user} onLogout={handleLogout} />
+  ) : activePage === "Settings" ? (
+  <Settings />
+  ) : activePage === "Help & Support" ? (
+  <HelpSupport />
+) : activePage === "Reports" ? (
+  <Reports
+    expenses={filteredExpenses}
+    handleExportCSV={handleExportCSV}
+    handleExportPDF={handleExportPDF}
+  />
+) : (
+  <>  
 
         <div className="dashboard-heading">
           <button className="export-btn" onClick={handleExportCSV}>
@@ -618,7 +662,10 @@ function App() {
             <h2>Your Expenses</h2>
           </div>
         </div>
+        </>
+                )}
       </main>
+      
     </div>
   );
 }

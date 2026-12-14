@@ -19,7 +19,7 @@ const menuItems = [
   { name: "Reports", icon: FileText },
 ];
 
-function Sidebar() {
+function Sidebar({ activePage, onNavigate, onLogout  }) {
   return (
     <aside className="sidebar">
       <div className="sidebar-logo">
@@ -32,39 +32,48 @@ function Sidebar() {
       <p className="sidebar-heading">MENU</p>
 
       <nav className="sidebar-menu">
-        {menuItems.map((item, index) => {
-          const Icon = item.icon;
+  {menuItems.map((item) => {
+    const Icon = item.icon;
 
-          return (
-            <div
-              className={`sidebar-link ${index === 0 ? "active" : ""}`}
-              key={item.name}
-            >
-              <Icon size={19} />
-              <span>{item.name}</span>
-            </div>
-          );
-        })}
-      </nav>
+    return (
+      <div
+        key={item.name}
+        className={`sidebar-link ${activePage === item.name ? "active" : ""}`}
+        onClick={() => onNavigate(item.name)}
+      >
+        <Icon size={19} />
+        <span>{item.name}</span>
+      </div>
+    );
+  })}
+</nav>
 
       <p className="sidebar-heading preferences-heading">PREFERENCES</p>
 
       <div className="sidebar-menu">
-        <div className="sidebar-link">
-          <UserRound size={19} />
-          <span>Profile</span>
-        </div>
+        <div
+  className={`sidebar-link ${activePage === "Profile" ? "active" : ""}`}
+  onClick={() => onNavigate("Profile")}
+>
+  <UserRound size={19} />
+  <span>Profile</span>
+</div>
 
-        <div className="sidebar-link">
-          <Settings size={19} />
-          <span>Settings</span>
+       <div
+  className={`sidebar-link ${activePage === "Settings" ? "active" : ""}`}
+  onClick={() => onNavigate("Settings")}
+>
+  <Settings size={19} />
+  <span>Settings</span>
+</div>
+<div
+  className={`sidebar-link ${activePage === "Help & Support" ? "active" : ""}`}
+  onClick={() => onNavigate("Help & Support")}
+>
+  <CircleHelp size={19} />
+  <span>Help & Support</span>
+</div>
         </div>
-
-        <div className="sidebar-link">
-          <CircleHelp size={19} />
-          <span>Help & Support</span>
-        </div>
-      </div>
 
       <div className="sidebar-bottom">
         <div className="upgrade-card">
@@ -76,7 +85,7 @@ function Sidebar() {
           <button>Upgrade Now</button>
         </div>
 
-        <div className="sidebar-link logout-link">
+        <div className="sidebar-link logout-link" onClick={onLogout}>
           <LogOut size={19} />
           <span>Log Out</span>
         </div>
